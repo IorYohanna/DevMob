@@ -37,9 +37,12 @@ public class Vendeur {
     @Enumerated(EnumType.STRING)
     private TypeVendeur typeVendeur;
 
-    private String emplacement;
+    @ManyToOne
+    @JoinColumn(name = "id_emplacement")
+    private Emplacement emplacement;
 
     private Boolean statut = true;
 
-    public Vendeur() {}
+    public Vendeur() {
+    }
 }

@@ -13,7 +13,8 @@ import {
 import { useLocalSearchParams, router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { getVendeurById, createVendeur, updateVendeur } from "../../services/api";
+import { getVendeurById, createVendeur, updateVendeur, getEmplacements } from "../../services/api";
+import { Modal, FlatList } from "react-native";
 
 const TYPES = ["FRUITS", "LEGUMES", "ARTISANAT", "VETEMENTS", "AUTRE"];
 
@@ -23,23 +24,27 @@ export default function VendeurForm() {
 
   const [nom, setNom] = useState("");
   const [prenom, setPrenom] = useState("");
+  const [selectedEmplacement, setSelectedEmplacement] = useState<any>(null);
+  const [showEmplacementModal, setShowEmplacementModal] = useState(false);
   const [datenais, setDatenais] = useState(new Date());
   const [showDate, setShowDate] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [typeVendeur, setTypeVendeur] = useState("FRUITS");
-  const [emplacement, setEmplacement] = useState("");
+  const [emplacements, setEmplacements] = useState<any[]>([]);
   const [statut, setStatut] = useState(true);
 
   useEffect(() => {
-    if (isEdit && id) {
-      getVendeurById(id).then((res) => {
+    getEmplacements().then((res) => setEmplacements(res.data));
+
+    if (isEdit) {
+      getVendeurById(id as string).then((res) => {
         const v = res.data;
         setNom(v.nom);
-        setPrenom(v.prenom || "");
+        setPrenom(v.prenom);
         setDatenais(new Date(v.datenais));
         setPhoto(v.photo);
         setTypeVendeur(v.typeVendeur || "FRUITS");
-        setEmplacement(v.emplacement || "");
+        setSelectedEmplacement(v.emplacement || null);
         setStatut(v.statut);
       });
     }
@@ -58,22 +63,22 @@ export default function VendeurForm() {
   };
 
   const handleSave = async () => {
-    if (!nom.trim() || !prenom.trim()) {
-      Alert.alert("Erreur", "Les champs nom et prénom sont obligatoires");
+    if (!nom || !prenom) {
+      Alert.alert("Erreur", "Le nom et le prénom sont obligatoires");
       return;
     }
     const data = {
       nom,
-      prenom, // 👈 Added missing prenom field
+      prenom,
       datenais: datenais.toISOString().split("T")[0],
       photo,
       typeVendeur,
-      emplacement,
+      emplacement: selectedEmplacement,
       statut,
     };
     try {
-      if (isEdit && id) {
-        await updateVendeur(id, data);
+      if (isEdit) {
+        await updateVendeur(id as string, data);
       } else {
         await createVendeur(data);
       }
@@ -146,13 +151,38 @@ export default function VendeurForm() {
       </View>
 
       <Text style={styles.label}>Emplacement</Text>
-      <TextInput
-        style={styles.input}
-        value={emplacement}
-        onChangeText={setEmplacement}
-        placeholder="Ex: Allée A - Stand 12"
-        placeholderTextColor="#888"
-      />
+      <TouchableOpacity style={styles.input} onPress={() => setShowEmplacementModal(true)}>
+        <Text style={{ color: selectedEmplacement ? "#fff" : "#888" }}>
+          {selectedEmplacement ? selectedEmplacement.libelle : "Sélectionner un emplacement"}
+        </Text>
+      </TouchableOpacity>
+
+      <Modal visible={showEmplacementModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Choisir un emplacement</Text>
+            <FlatList
+              data={emplacements}
+              keyExtractor={(item) => item.idEmplacement.toString()}
+              ListEmptyComponent={<Text style={{ color: "#888" }}>Aucun emplacement disponible</Text>}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.emplacementOption}
+                  onPress={() => {
+                    setSelectedEmplacement(item);
+                    setShowEmplacementModal(false);
+                  }}
+                >
+                  <Text style={styles.emplacementOptionText}>{item.libelle}</Text>
+                </TouchableOpacity>
+              )}
+            />
+            <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowEmplacementModal(false)}>
+              <Text style={styles.cancelBtnText}>Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       <View style={styles.statutRow}>
         <Text style={styles.label}>Statut actif</Text>
@@ -212,4 +242,11 @@ const styles = StyleSheet.create({
   toggleDotActive: { alignSelf: "flex-end" },
   saveBtn: { backgroundColor: "#fff", padding: 16, borderRadius: 12, alignItems: "center", marginTop: 30, marginBottom: 40 },
   saveBtnText: { fontWeight: "700", fontSize: 15 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  modalContent: { backgroundColor: "#1A1A1A", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, maxHeight: "70%" },
+  modalTitle: { color: "#fff", fontSize: 18, fontWeight: "700", marginBottom: 16 },
+  emplacementOption: { padding: 14, borderBottomWidth: 1, borderBottomColor: "#2A2A2A" },
+  emplacementOptionText: { color: "#fff", fontSize: 15 },
+  cancelBtn: { padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#2A2A2A", marginTop: 12 },
+  cancelBtnText: { color: "#fff", fontWeight: "600" },
 });
