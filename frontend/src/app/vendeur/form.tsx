@@ -17,6 +17,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { getVendeurById, createVendeur, updateVendeur, getEmplacements } from "../../services/api";
 import { formStyle as styles } from "../../styles/formStyle";
+import { Header } from "../../components/Header";
 
 const TYPES = ["FRUITS", "LEGUMES", "ARTISANAT", "VETEMENTS", "AUTRE"];
 
@@ -92,16 +93,7 @@ export default function VendeurForm() {
 
   return (
     <View style={styles.container}>
-      {/* En-tête avec bouton retour */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={20} color="#1B3022" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isEdit ? "Modifier le vendeur" : "Nouveau vendeur"}
-        </Text>
-        <View style={{ width: 36 }} />
-      </View>
+      <Header title={isEdit ? "Modifier le vendeur" : "Nouveau vendeur"} showBack />
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}

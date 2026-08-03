@@ -1,22 +1,17 @@
 import React, { useState, useCallback } from "react";
-import {
-  View,
-  Text,
-  FlatList,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  Modal,
-} from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { View, Text, FlatList, TextInput, TouchableOpacity, Alert, Modal } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
 import {
   getEmplacements,
   createEmplacement,
   updateEmplacement,
   deleteEmplacement,
+  checkEmplacementUsage,
 } from "../../services/api";
-import { checkEmplacementUsage } from "../../services/api";
+import { Header } from "../../components/Header";
+import { emplacementStyle as styles } from "../../styles/emplacementStyle";
+import { colors } from "../../theme/colors";
 
 export default function EmplacementList() {
   const [emplacements, setEmplacements] = useState<any[]>([]);
@@ -79,7 +74,7 @@ export default function EmplacementList() {
         return;
       }
     } catch (err) {
-
+      // on tente quand même la suppression, le back renverra 409 si besoin
     }
 
     Alert.alert("Confirmer", "Supprimer cet emplacement ?", [
@@ -105,36 +100,40 @@ export default function EmplacementList() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.back}>← Retour</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Emplacements</Text>
-        <TouchableOpacity onPress={openCreate}>
-          <Text style={styles.addBtn}>+ Ajouter</Text>
-        </TouchableOpacity>
-      </View>
+      <Header
+        title="Emplacements"
+        showBack
+        rightIcon="add"
+        rightLabel="Ajouter"
+        rightColor={colors.primary}
+        rightBg={colors.successBg}
+        onRightPress={openCreate}
+      />
 
       <FlatList
         data={emplacements}
         keyExtractor={(item) => item.idEmplacement.toString()}
-        ListEmptyComponent={<Text style={styles.empty}>Aucun emplacement</Text>}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Ionicons name="location-outline" size={32} color={colors.textMuted} />
+            <Text style={styles.empty}>Aucun emplacement</Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <View style={styles.card}>
+            <View style={styles.cardIconBox}>
+              <Ionicons name="location-outline" size={18} color={colors.primary} />
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.libelle}>{item.libelle}</Text>
-              {item.description ? (
-                <Text style={styles.description}>{item.description}</Text>
-              ) : null}
+              {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
             </View>
-            <TouchableOpacity onPress={() => openEdit(item)} style={styles.iconBtn}>
-              <Text style={styles.iconText}>✎</Text>
+            <TouchableOpacity onPress={() => openEdit(item)} style={styles.iconBtn} hitSlop={8}>
+              <Ionicons name="create-outline" size={18} color={colors.primary} />
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => handleDelete(item.idEmplacement)}
-              style={styles.iconBtn}
-            >
-              <Text style={[styles.iconText, { color: "#ff6b6b" }]}>✕</Text>
+            <TouchableOpacity onPress={() => handleDelete(item.idEmplacement)} style={styles.iconBtn} hitSlop={8}>
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
             </TouchableOpacity>
           </View>
         )}
@@ -149,22 +148,19 @@ export default function EmplacementList() {
             <TextInput
               style={styles.input}
               placeholder="Libellé (ex: Allée A - Stand 12)"
-              placeholderTextColor="#888"
+              placeholderTextColor={colors.textMuted}
               value={libelle}
               onChangeText={setLibelle}
             />
             <TextInput
               style={styles.input}
               placeholder="Description (optionnel)"
-              placeholderTextColor="#888"
+              placeholderTextColor={colors.textMuted}
               value={description}
               onChangeText={setDescription}
             />
             <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setModalVisible(false)}
-              >
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalVisible(false)}>
                 <Text style={styles.cancelBtnText}>Annuler</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
@@ -177,42 +173,3 @@ export default function EmplacementList() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0D0D", paddingTop: 60, paddingHorizontal: 20 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  back: { color: "#aaa", fontSize: 14 },
-  title: { color: "#fff", fontSize: 18, fontWeight: "700" },
-  addBtn: { color: "#4ade80", fontSize: 14, fontWeight: "600" },
-  empty: { color: "#666", textAlign: "center", marginTop: 40 },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1A1A1A",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    gap: 10,
-  },
-  libelle: { color: "#fff", fontWeight: "600", fontSize: 15 },
-  description: { color: "#999", fontSize: 12, marginTop: 2 },
-  iconBtn: { padding: 8 },
-  iconText: { color: "#fff", fontSize: 16 },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  modalContent: { backgroundColor: "#1A1A1A", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24 },
-  modalTitle: { color: "#fff", fontSize: 18, fontWeight: "700", marginBottom: 16 },
-  input: {
-    backgroundColor: "#0D0D0D",
-    borderRadius: 12,
-    padding: 14,
-    color: "#fff",
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#2A2A2A",
-  },
-  modalActions: { flexDirection: "row", gap: 10, marginTop: 10 },
-  cancelBtn: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#2A2A2A" },
-  cancelBtnText: { color: "#fff", fontWeight: "600" },
-  saveBtn: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#fff" },
-  saveBtnText: { fontWeight: "700" },
-});

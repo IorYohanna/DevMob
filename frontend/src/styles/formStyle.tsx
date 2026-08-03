@@ -4,32 +4,6 @@ export const formStyle = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#E2ECE0", // Vert sauge pastel doux
-    paddingTop: 54,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    marginBottom: 12,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#1B3022",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  headerTitle: {
-    color: "#1B3022",
-    fontSize: 18,
-    fontWeight: "700",
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -43,7 +17,7 @@ export const formStyle = StyleSheet.create({
     borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 4,
     marginBottom: 16,
     overflow: "hidden",
     borderWidth: 1,

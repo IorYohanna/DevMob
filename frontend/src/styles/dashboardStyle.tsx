@@ -3,30 +3,16 @@ import { StyleSheet } from "react-native";
 export const dashboardStyle = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#E2ECE0", 
-    paddingTop: 54,
+    backgroundColor: "#E2ECE0",
   },
   loadingContainer: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 40,
-  },
-  header: {
-    marginBottom: 20,
-  },
-  title: {
-    color: "#1B3022",
-    fontSize: 24,
-    fontWeight: "800",
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    color: "#627869",
-    fontSize: 13,
-    marginTop: 8,
   },
 
   kpiRow: {

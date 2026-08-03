@@ -1,14 +1,12 @@
 import React, { useState, useCallback } from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-} from "react-native";
-import { useFocusEffect } from "expo-router";
+import { View, Text, ScrollView, ActivityIndicator, Alert } from "react-native";
+import { useFocusEffect, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getStats } from "../../services/api";
 import { dashboardStyle as styles } from "../../styles/dashboardStyle";
+import { Header } from "../../components/Header";
+import { colors } from "../../theme/colors";
+import { useAuth } from "../../context/AuthContext";
 
 const TYPE_LABELS: Record<string, string> = {
   FRUITS: "Fruits",
@@ -20,6 +18,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 export default function Dashboard() {
   const [stats, setStats] = useState<any>(null);
+  const { logout } = useAuth();
 
   useFocusEffect(
     useCallback(() => {
@@ -27,10 +26,38 @@ export default function Dashboard() {
     }, [])
   );
 
+  const handleLogout = () => {
+    Alert.alert(
+      "Déconnexion",
+      "Voulez-vous vraiment vous déconnecter ?",
+      [
+        { text: "Annuler", style: "cancel" },
+        {
+          text: "Déconnexion",
+          style: "destructive",
+          onPress: () => {
+            logout();
+            router.replace("/login");
+          },
+        },
+      ]
+    );
+  };
+
   if (!stats) {
     return (
-      <View style={[styles.container, styles.loadingContainer]}>
-        <ActivityIndicator size="large" color="#2D5A3F" />
+      <View style={styles.container}>
+        <Header
+          title="Dashboard"
+          subtitle="Vue d'ensemble du marché"
+          rightIcon="log-out-outline"
+          rightColor={colors.textPrimary}
+          rightBg={colors.surface}
+          onRightPress={handleLogout}
+        />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
       </View>
     );
   }
@@ -41,34 +68,38 @@ export default function Dashboard() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>DASHBOARD</Text>
-          <Text style={styles.subtitle}>Vue d'ensemble du marché</Text>
-        </View>
+      <Header
+        title="Dashboard"
+        subtitle="Vue d'ensemble du marché"
+        rightIcon="log-out-outline"
+        rightColor={colors.textPrimary}
+        rightBg={colors.surface}
+        onRightPress={handleLogout}
+      />
 
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.kpiRow}>
           <View style={styles.kpiCard}>
-            <View style={[styles.kpiIconBox, { backgroundColor: "#E2ECE0" }]}>
-              <Ionicons name="people-outline" size={18} color="#2D5A3F" />
+            <View style={[styles.kpiIconBox, { backgroundColor: colors.background }]}>
+              <Ionicons name="people-outline" size={18} color={colors.primary} />
             </View>
             <Text style={styles.kpiNumber}>{stats.total}</Text>
             <Text style={styles.kpiLabel}>Total</Text>
           </View>
 
           <View style={styles.kpiCard}>
-            <View style={[styles.kpiIconBox, { backgroundColor: "#D8EAD6" }]}>
-              <Ionicons name="checkmark-circle-outline" size={18} color="#2D5A3F" />
+            <View style={[styles.kpiIconBox, { backgroundColor: colors.successBg }]}>
+              <Ionicons name="checkmark-circle-outline" size={18} color={colors.primary} />
             </View>
-            <Text style={[styles.kpiNumber, { color: "#2D5A3F" }]}>{stats.actifs}</Text>
+            <Text style={[styles.kpiNumber, { color: colors.primary }]}>{stats.actifs}</Text>
             <Text style={styles.kpiLabel}>Actifs</Text>
           </View>
 
           <View style={styles.kpiCard}>
-            <View style={[styles.kpiIconBox, { backgroundColor: "#FBECEB" }]}>
-              <Ionicons name="close-circle-outline" size={18} color="#C85A4B" />
+            <View style={[styles.kpiIconBox, { backgroundColor: colors.dangerBg }]}>
+              <Ionicons name="close-circle-outline" size={18} color={colors.danger} />
             </View>
-            <Text style={[styles.kpiNumber, { color: "#C85A4B" }]}>{stats.inactifs}</Text>
+            <Text style={[styles.kpiNumber, { color: colors.danger }]}>{stats.inactifs}</Text>
             <Text style={styles.kpiLabel}>Inactifs</Text>
           </View>
         </View>
