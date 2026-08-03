@@ -4,38 +4,6 @@ export const indexStyle = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#E2ECE0", // Vert sauge pastel doux
-    paddingTop: 54,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    marginBottom: 16,
-  },
-  title: {
-    color: "#1B3022",
-    fontSize: 25,
-    fontWeight: "800",
-    letterSpacing: 2,
-    fontStyle: "italic",
-    textTransform: "uppercase",
-  },
-  logoutBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FBECEB",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: "rgba(200, 90, 75, 0.2)",
-  },
-  logoutText: {
-    color: "#C85A4B",
-    fontSize: 12,
-    fontWeight: "600",
   },
   searchRow: {
     flexDirection: "row",
@@ -129,7 +97,6 @@ export const indexStyle = StyleSheet.create({
     fontWeight: "600",
   },
 
-  /* --- BANNIÈRE DE STATISTIQUES (PLACÉE AVANT LA LISTE) --- */
   statsBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -155,7 +122,6 @@ export const indexStyle = StyleSheet.create({
     color: "#2D5A3F",
   },
 
-  /* --- LISTE & CARTES --- */
   listContent: {
     paddingHorizontal: 20,
     paddingBottom: 90,
@@ -231,14 +197,18 @@ export const indexStyle = StyleSheet.create({
     fontSize: 10,
     fontWeight: "600",
   },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 60,
+    gap: 10,
+  },
   empty: {
     color: "#627869",
     textAlign: "center",
-    marginTop: 40,
     fontSize: 14,
   },
 
-  /* --- FAB --- */
   fab: {
     position: "absolute",
     bottom: 28,
@@ -256,7 +226,6 @@ export const indexStyle = StyleSheet.create({
     shadowRadius: 6,
   },
 
-  /* --- MODALS --- */
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(27, 48, 34, 0.4)",

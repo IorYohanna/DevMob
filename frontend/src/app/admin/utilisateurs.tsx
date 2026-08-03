@@ -1,21 +1,12 @@
 import React, { useState, useCallback } from "react";
-import {
-  View,
-  Text,
-  FlatList,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  Modal,
-} from "react-native";
-import { router, useFocusEffect } from "expo-router";
-import {
-  getUtilisateurs,
-  createUtilisateur,
-  deleteUtilisateur,
-} from "../../services/api";
+import { View, Text, FlatList, TextInput, TouchableOpacity, Alert, Modal } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
+import { getUtilisateurs, createUtilisateur, deleteUtilisateur } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import { Header } from "../../components/Header";
+import { utilisateursStyle as styles } from "../../styles/utilisateursStyle";
+import { colors } from "../../theme/colors";
 
 export default function UtilisateursList() {
   const [utilisateurs, setUtilisateurs] = useState<any[]>([]);
@@ -71,27 +62,37 @@ export default function UtilisateursList() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.back}>← Retour</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Administrateurs</Text>
-        <TouchableOpacity onPress={() => setModalVisible(true)}>
-          <Text style={styles.addBtn}>+ Ajouter</Text>
-        </TouchableOpacity>
-      </View>
+      <Header
+        title="Administrateurs"
+        showBack
+        rightIcon="add"
+        rightLabel="Ajouter"
+        rightColor={colors.primary}
+        rightBg={colors.successBg}
+        onRightPress={() => setModalVisible(true)}
+      />
 
       <FlatList
         data={utilisateurs}
         keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Ionicons name="people-outline" size={32} color={colors.textMuted} />
+            <Text style={styles.empty}>Aucun administrateur</Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <View style={styles.card}>
+            <View style={styles.cardAvatar}>
+              <Text style={styles.cardAvatarText}>{item.username.charAt(0).toUpperCase()}</Text>
+            </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.username}>{item.username}</Text>
               <Text style={styles.role}>{item.role}</Text>
             </View>
-            <TouchableOpacity onPress={() => handleDelete(item.id.toString())} style={styles.iconBtn}>
-              <Text style={[styles.iconText, { color: "#ff6b6b" }]}>✕</Text>
+            <TouchableOpacity onPress={() => handleDelete(item.id.toString())} style={styles.iconBtn} hitSlop={8}>
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
             </TouchableOpacity>
           </View>
         )}
@@ -104,7 +105,7 @@ export default function UtilisateursList() {
             <TextInput
               style={styles.input}
               placeholder="Nom d'utilisateur"
-              placeholderTextColor="#888"
+              placeholderTextColor={colors.textMuted}
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
@@ -112,7 +113,7 @@ export default function UtilisateursList() {
             <TextInput
               style={styles.input}
               placeholder="Mot de passe"
-              placeholderTextColor="#888"
+              placeholderTextColor={colors.textMuted}
               secureTextEntry
               value={password}
               onChangeText={setPassword}
@@ -131,40 +132,3 @@ export default function UtilisateursList() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0D0D", paddingTop: 60, paddingHorizontal: 20 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  back: { color: "#aaa", fontSize: 14 },
-  title: { color: "#fff", fontSize: 18, fontWeight: "700" },
-  addBtn: { color: "#4ade80", fontSize: 14, fontWeight: "600" },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1A1A1A",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-  },
-  username: { color: "#fff", fontWeight: "600", fontSize: 15 },
-  role: { color: "#999", fontSize: 12, marginTop: 2 },
-  iconBtn: { padding: 8 },
-  iconText: { fontSize: 16 },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  modalContent: { backgroundColor: "#1A1A1A", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24 },
-  modalTitle: { color: "#fff", fontSize: 18, fontWeight: "700", marginBottom: 16 },
-  input: {
-    backgroundColor: "#0D0D0D",
-    borderRadius: 12,
-    padding: 14,
-    color: "#fff",
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#2A2A2A",
-  },
-  modalActions: { flexDirection: "row", gap: 10, marginTop: 10 },
-  cancelBtn: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#2A2A2A" },
-  cancelBtnText: { color: "#fff", fontWeight: "600" },
-  saveBtn: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#fff" },
-  saveBtnText: { fontWeight: "700" },
-});

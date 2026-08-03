@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   RefreshControl,
   Modal,
   ScrollView,
+  Alert,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
@@ -16,6 +17,9 @@ import { filterVendeurs, getStats, getEmplacements } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { calculAge, getBadge } from "../../utils/badge";
 import { indexStyle as styles } from "../../styles/indexStyle";
+import { Header } from "../../components/Header";
+import { colors } from "../../theme/colors";
+import type { Emplacement, Stats, Vendeur } from "../../types";
 
 const TYPES = ["TOUS", "FRUITS", "LEGUMES", "ARTISANAT", "VETEMENTS", "AUTRE"];
 const SORT_OPTIONS = [
@@ -26,17 +30,17 @@ const SORT_OPTIONS = [
 ];
 
 export default function Home() {
-  const [vendeurs, setVendeurs] = useState<any[]>([]);
+  const [vendeurs, setVendeurs] = useState<Vendeur[]>([]);
   const [search, setSearch] = useState("");
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
 
   // Filtres
   const [filterModalVisible, setFilterModalVisible] = useState(false);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedStatut, setSelectedStatut] = useState<boolean | null>(null);
-  const [emplacements, setEmplacements] = useState<any[]>([]);
+  const [emplacements, setEmplacements] = useState<Emplacement[]>([]);
   const [selectedEmplacementId, setSelectedEmplacementId] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState("nom_asc");
   const [sortModalVisible, setSortModalVisible] = useState(false);
@@ -98,8 +102,21 @@ export default function Home() {
   };
 
   const handleLogout = () => {
-    logout();
-    router.replace("/login");
+    Alert.alert(
+      "Déconnexion",
+      "Voulez-vous vraiment vous déconnecter ?",
+      [
+        { text: "Annuler", style: "cancel" },
+        {
+          text: "Déconnexion",
+          style: "destructive",
+          onPress: () => {
+            logout();
+            router.replace("/login");
+          },
+        },
+      ]
+    );
   };
 
   const sortedVendeurs = [...vendeurs].sort((a, b) => {
@@ -123,14 +140,13 @@ export default function Home() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Vendeurs</Text>
-
-        <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
-          <Ionicons name="log-out-outline" size={16} color="#C85A4B" />
-          <Text style={styles.logoutText}>Déconnexion</Text>
-        </TouchableOpacity>
-      </View>
+      <Header
+        title="Vendeurs"
+        rightIcon="log-out-outline"
+        rightColor={colors.textPrimary}
+        rightBg={colors.surface}
+        onRightPress={handleLogout}
+      />
 
       <View style={styles.searchRow}>
         <View style={styles.searchContainer}>
@@ -199,7 +215,12 @@ export default function Home() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2D5A3F" />}
-        ListEmptyComponent={<Text style={styles.empty}>Aucun vendeur trouvé</Text>}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Ionicons name="storefront-outline" size={34} color={colors.textMuted} />
+            <Text style={styles.empty}>Aucun vendeur trouvé</Text>
+          </View>
+        }
         renderItem={({ item }) => {
           const age = calculAge(item.datenais);
           const badge = getBadge(age);
@@ -212,10 +233,10 @@ export default function Home() {
                   <Ionicons name="person" size={24} color="#8FA395" />
                 </View>
               )}
-              
+
               <View style={styles.cardDetails}>
                 <Text style={styles.vendorName}>{item.nom} {item.prenom}</Text>
-                
+
                 <View style={styles.locationRow}>
                   <Ionicons name="location-outline" size={14} color="#627869" />
                   <Text style={styles.locationText}>
