@@ -6,16 +6,18 @@ import {
   Image,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
   RefreshControl,
   Modal,
+  ScrollView,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { filterVendeurs, getStats, getEmplacements } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { calculAge, getBadge } from "../../utils/badge";
+import { indexStyle as styles } from "../../styles/indexStyle";
 
-const TYPES = ["FRUITS", "LEGUMES", "ARTISANAT", "VETEMENTS", "AUTRE"];
+const TYPES = ["TOUS", "FRUITS", "LEGUMES", "ARTISANAT", "VETEMENTS", "AUTRE"];
 const SORT_OPTIONS = [
   { key: "nom_asc", label: "Nom (A-Z)" },
   { key: "nom_desc", label: "Nom (Z-A)" },
@@ -54,10 +56,11 @@ export default function Home() {
     }, [])
   );
 
-  const applyFilters = async (overrideSearch?: string) => {
+  const applyFilters = async (overrideSearch?: string, overrideType?: string | null) => {
+    const typeToApply = overrideType !== undefined ? overrideType : selectedType;
     const res = await filterVendeurs({
       nom: overrideSearch !== undefined ? overrideSearch : search,
-      type: selectedType || undefined,
+      type: typeToApply === "TOUS" || !typeToApply ? undefined : typeToApply,
       statut: selectedStatut === null ? undefined : selectedStatut,
       idEmplacement: selectedEmplacementId || undefined,
     });
@@ -67,6 +70,12 @@ export default function Home() {
   const handleSearch = (text: string) => {
     setSearch(text);
     applyFilters(text);
+  };
+
+  const handleSelectCategory = (type: string) => {
+    const newType = type === "TOUS" ? null : type;
+    setSelectedType(newType);
+    applyFilters(undefined, newType);
   };
 
   const handleApplyFilterModal = () => {
@@ -93,7 +102,6 @@ export default function Home() {
     router.replace("/login");
   };
 
-  // Tri appliqué côté front sur la liste déjà filtrée
   const sortedVendeurs = [...vendeurs].sort((a, b) => {
     switch (sortBy) {
       case "nom_asc":
@@ -116,31 +124,57 @@ export default function Home() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Vendeurs</Text>
-          <Text style={styles.subtitle}>
-            {stats ? `${stats.total} vendeurs · ${stats.actifs} actifs` : "..."}
-          </Text>
-        </View>
-        <TouchableOpacity onPress={handleLogout}>
-          <Text style={styles.logout}>Déconnexion</Text>
+        <Text style={styles.title}>Vendeurs</Text>
+
+        <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+          <Ionicons name="log-out-outline" size={16} color="#C85A4B" />
+          <Text style={styles.logoutText}>Déconnexion</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.searchRow}>
-        <TextInput
-          style={styles.search}
-          placeholder="Rechercher par nom..."
-          placeholderTextColor="#888"
-          value={search}
-          onChangeText={handleSearch}
-        />
-        <TouchableOpacity style={styles.filterBtn} onPress={() => setFilterModalVisible(true)}>
-          <Text style={styles.filterBtnText}>⚙ {activeFiltersCount > 0 ? activeFiltersCount : ""}</Text>
+        <View style={styles.searchContainer}>
+          <Ionicons name="search" size={18} color="#627869" style={styles.searchIcon} />
+          <TextInput
+            style={styles.search}
+            placeholder="Rechercher vendeurs, types..."
+            placeholderTextColor="#8FA395"
+            value={search}
+            onChangeText={handleSearch}
+          />
+        </View>
+
+        <TouchableOpacity style={styles.actionBtn} onPress={() => setFilterModalVisible(true)}>
+          <Ionicons name="options-outline" size={18} color="#2D5A3F" />
+          {activeFiltersCount > 0 && (
+            <View style={styles.badgeFilter}>
+              <Text style={styles.badgeFilterText}>{activeFiltersCount}</Text>
+            </View>
+          )}
         </TouchableOpacity>
-        <TouchableOpacity style={styles.filterBtn} onPress={() => setSortModalVisible(true)}>
-          <Text style={styles.filterBtnText}>↕</Text>
+
+        <TouchableOpacity style={styles.actionBtn} onPress={() => setSortModalVisible(true)}>
+          <Ionicons name="swap-vertical" size={18} color="#2D5A3F" />
         </TouchableOpacity>
+      </View>
+
+      <View style={styles.categoriesWrapper}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesContainer}>
+          {TYPES.map((type) => {
+            const isActive = selectedType === type || (type === "TOUS" && selectedType === null);
+            return (
+              <TouchableOpacity
+                key={type}
+                style={[styles.categoryChip, isActive && styles.categoryChipActive]}
+                onPress={() => handleSelectCategory(type)}
+              >
+                <Text style={[styles.categoryText, isActive && styles.categoryTextActive]}>
+                  {type.charAt(0) + type.slice(1).toLowerCase()}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {activeFiltersCount > 0 && (
@@ -149,10 +183,22 @@ export default function Home() {
         </TouchableOpacity>
       )}
 
+      {stats && (
+        <View style={styles.statsBanner}>
+          <Ionicons name="leaf-outline" size={16} color="#2D5A3F" />
+          <Text style={styles.statsText}>
+            <Text style={styles.statsHighlight}>{stats.total}</Text> vendeurs inscrits ·{" "}
+            <Text style={styles.statsActiveHighlight}>{stats.actifs} actifs</Text>
+          </Text>
+        </View>
+      )}
+
       <FlatList
         data={sortedVendeurs}
         keyExtractor={(item) => item.idVend.toString()}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2D5A3F" />}
         ListEmptyComponent={<Text style={styles.empty}>Aucun vendeur trouvé</Text>}
         renderItem={({ item }) => {
           const age = calculAge(item.datenais);
@@ -162,19 +208,34 @@ export default function Home() {
               {item.photo ? (
                 <Image source={{ uri: `data:image/jpeg;base64,${item.photo}` }} style={styles.avatar} />
               ) : (
-                <View style={[styles.avatar, styles.avatarPlaceholder]} />
+                <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                  <Ionicons name="person" size={24} color="#8FA395" />
+                </View>
               )}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.npm}>{item.nom} {item.prenom}</Text>
-                <Text style={styles.meta}>{age} ans · {item.typeVendeur || "N/A"}</Text>
-                {badge && (
-                  <View style={[styles.seniorBadge, { backgroundColor: badge.bg }]}>
-                    <Text style={[styles.seniorBadgeText, { color: badge.color }]}>{badge.label}</Text>
-                  </View>
-                )}
-              </View>
-              <View style={[styles.badge, item.statut ? styles.badgeActive : styles.badgeInactive]}>
-                <Text style={styles.badgeText}>{item.statut ? "Actif" : "Inactif"}</Text>
+              
+              <View style={styles.cardDetails}>
+                <Text style={styles.vendorName}>{item.nom} {item.prenom}</Text>
+                
+                <View style={styles.locationRow}>
+                  <Ionicons name="location-outline" size={14} color="#627869" />
+                  <Text style={styles.locationText}>
+                    {item.typeVendeur || "Emplacement"} · {age} ans
+                  </Text>
+                </View>
+
+                <View style={styles.statusRow}>
+                  <Text style={styles.rateText}>
+                    Statut: <Text style={item.statut ? styles.statusActive : styles.statusInactive}>
+                      {item.statut ? "Actif" : "Inactif"}
+                    </Text>
+                  </Text>
+
+                  {badge && (
+                    <View style={[styles.seniorBadge, { backgroundColor: badge.bg }]}>
+                      <Text style={[styles.seniorBadgeText, { color: badge.color }]}>{badge.label}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
             </TouchableOpacity>
           );
@@ -182,10 +243,9 @@ export default function Home() {
       />
 
       <TouchableOpacity style={styles.fab} onPress={() => router.push("/vendeur/form")}>
-        <Text style={styles.fabText}>+</Text>
+        <Ionicons name="add" size={28} color="#FFFFFF" />
       </TouchableOpacity>
 
-      {/* Modal Filtres */}
       <Modal visible={filterModalVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -193,13 +253,13 @@ export default function Home() {
 
             <Text style={styles.filterLabel}>Type de vendeur</Text>
             <View style={styles.chipRow}>
-              {TYPES.map((t) => (
+              {TYPES.filter((t) => t !== "TOUS").map((t) => (
                 <TouchableOpacity
                   key={t}
-                  style={[styles.chip, selectedType === t && styles.chipActive]}
+                  style={[styles.modalChip, selectedType === t && styles.modalChipActive]}
                   onPress={() => setSelectedType(selectedType === t ? null : t)}
                 >
-                  <Text style={[styles.chipText, selectedType === t && styles.chipTextActive]}>{t}</Text>
+                  <Text style={[styles.modalChipText, selectedType === t && styles.modalChipTextActive]}>{t}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -207,16 +267,16 @@ export default function Home() {
             <Text style={styles.filterLabel}>Statut</Text>
             <View style={styles.chipRow}>
               <TouchableOpacity
-                style={[styles.chip, selectedStatut === true && styles.chipActive]}
+                style={[styles.modalChip, selectedStatut === true && styles.modalChipActive]}
                 onPress={() => setSelectedStatut(selectedStatut === true ? null : true)}
               >
-                <Text style={[styles.chipText, selectedStatut === true && styles.chipTextActive]}>Actif</Text>
+                <Text style={[styles.modalChipText, selectedStatut === true && styles.modalChipTextActive]}>Actif</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.chip, selectedStatut === false && styles.chipActive]}
+                style={[styles.modalChip, selectedStatut === false && styles.modalChipActive]}
                 onPress={() => setSelectedStatut(selectedStatut === false ? null : false)}
               >
-                <Text style={[styles.chipText, selectedStatut === false && styles.chipTextActive]}>Inactif</Text>
+                <Text style={[styles.modalChipText, selectedStatut === false && styles.modalChipTextActive]}>Inactif</Text>
               </TouchableOpacity>
             </View>
 
@@ -225,16 +285,14 @@ export default function Home() {
               {emplacements.map((e) => (
                 <TouchableOpacity
                   key={e.idEmplacement}
-                  style={[styles.chip, selectedEmplacementId === e.idEmplacement && styles.chipActive]}
+                  style={[styles.modalChip, selectedEmplacementId === e.idEmplacement && styles.modalChipActive]}
                   onPress={() =>
                     setSelectedEmplacementId(
                       selectedEmplacementId === e.idEmplacement ? null : e.idEmplacement
                     )
                   }
                 >
-                  <Text
-                    style={[styles.chipText, selectedEmplacementId === e.idEmplacement && styles.chipTextActive]}
-                  >
+                  <Text style={[styles.modalChipText, selectedEmplacementId === e.idEmplacement && styles.modalChipTextActive]}>
                     {e.libelle}
                   </Text>
                 </TouchableOpacity>
@@ -253,7 +311,6 @@ export default function Home() {
         </View>
       </Modal>
 
-      {/* Modal Tri */}
       <Modal visible={sortModalVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -270,7 +327,7 @@ export default function Home() {
                 <Text style={[styles.sortOptionText, sortBy === opt.key && styles.sortOptionTextActive]}>
                   {opt.label}
                 </Text>
-                {sortBy === opt.key && <Text style={styles.checkmark}>✓</Text>}
+                {sortBy === opt.key && <Ionicons name="checkmark" size={18} color="#2D5A3F" />}
               </TouchableOpacity>
             ))}
             <TouchableOpacity style={styles.cancelBtn} onPress={() => setSortModalVisible(false)}>
@@ -282,83 +339,3 @@ export default function Home() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0D0D", paddingTop: 60, paddingHorizontal: 20 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  title: { color: "#fff", fontSize: 26, fontWeight: "700" },
-  subtitle: { color: "#888", fontSize: 13, marginTop: 4 },
-  logout: { color: "#ff6b6b", fontSize: 13 },
-  searchRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
-  search: {
-    flex: 1,
-    backgroundColor: "#1A1A1A",
-    borderRadius: 12,
-    padding: 14,
-    color: "#fff",
-    borderWidth: 1,
-    borderColor: "#2A2A2A",
-  },
-  filterBtn: {
-    width: 48,
-    backgroundColor: "#1A1A1A",
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#2A2A2A",
-  },
-  filterBtnText: { color: "#fff", fontSize: 16 },
-  clearFilters: { marginBottom: 12 },
-  clearFiltersText: { color: "#ff6b6b", fontSize: 12 },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1A1A1A",
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10,
-    gap: 12,
-  },
-  avatar: { width: 50, height: 50, borderRadius: 25 },
-  avatarPlaceholder: { backgroundColor: "#333" },
-  npm: { color: "#fff", fontWeight: "600", fontSize: 15 },
-  meta: { color: "#999", fontSize: 12, marginTop: 2 },
-  seniorBadge: { alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, marginTop: 4 },
-  seniorBadgeText: { fontSize: 10, fontWeight: "600" },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  badgeActive: { backgroundColor: "#1f4d2e" },
-  badgeInactive: { backgroundColor: "#4d1f1f" },
-  badgeText: { color: "#fff", fontSize: 11 },
-  empty: { color: "#666", textAlign: "center", marginTop: 40 },
-  fab: {
-    position: "absolute",
-    bottom: 30,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#fff",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  fabText: { fontSize: 28, fontWeight: "700" },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  modalContent: { backgroundColor: "#1A1A1A", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, maxHeight: "80%" },
-  modalTitle: { color: "#fff", fontSize: 18, fontWeight: "700", marginBottom: 16 },
-  filterLabel: { color: "#aaa", fontSize: 13, marginBottom: 8, marginTop: 12 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: "#0D0D0D", borderWidth: 1, borderColor: "#2A2A2A" },
-  chipActive: { backgroundColor: "#fff" },
-  chipText: { color: "#aaa", fontSize: 12 },
-  chipTextActive: { color: "#000", fontWeight: "700" },
-  modalActions: { flexDirection: "row", gap: 10, marginTop: 24 },
-  cancelBtn: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#2A2A2A" },
-  cancelBtnText: { color: "#fff", fontWeight: "600" },
-  saveBtn: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#fff" },
-  saveBtnText: { fontWeight: "700" },
-  sortOption: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 14, borderBottomWidth: 1, borderBottomColor: "#2A2A2A" },
-  sortOptionText: { color: "#aaa", fontSize: 15 },
-  sortOptionTextActive: { color: "#fff", fontWeight: "600" },
-  checkmark: { color: "#4ade80", fontSize: 16 },
-});

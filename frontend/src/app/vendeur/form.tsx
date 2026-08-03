@@ -4,17 +4,19 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
   Image,
   ScrollView,
   Alert,
   Platform,
+  Modal,
+  FlatList,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Ionicons } from "@expo/vector-icons";
 import { getVendeurById, createVendeur, updateVendeur, getEmplacements } from "../../services/api";
-import { Modal, FlatList } from "react-native";
+import { formStyle as styles } from "../../styles/formStyle";
 
 const TYPES = ["FRUITS", "LEGUMES", "ARTISANAT", "VETEMENTS", "AUTRE"];
 
@@ -52,7 +54,7 @@ export default function VendeurForm() {
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ["images"],
       base64: true,
       quality: 0.5,
     });
@@ -89,74 +91,119 @@ export default function VendeurForm() {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <TouchableOpacity style={styles.photoPicker} onPress={pickImage}>
-        {photo ? (
-          <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} />
-        ) : (
-          <Text style={styles.photoText}>Choisir une photo</Text>
-        )}
-      </TouchableOpacity>
-
-      <Text style={styles.label}>Nom</Text>
-      <TextInput
-        style={styles.input}
-        value={nom}
-        onChangeText={setNom}
-        placeholder="Ex: Dupont"
-        placeholderTextColor="#888"
-      />
-
-      <Text style={styles.label}>Prénom</Text>
-      <TextInput
-        style={styles.input}
-        value={prenom}
-        onChangeText={setPrenom}
-        placeholder="Ex: Jean"
-        placeholderTextColor="#888"
-      />
-
-      <Text style={styles.label}>Date de naissance</Text>
-      <TouchableOpacity style={styles.input} onPress={() => setShowDate(true)}>
-        <Text style={{ color: "#fff" }}>{datenais.toISOString().split("T")[0]}</Text>
-      </TouchableOpacity>
-      {showDate && (
-        <DateTimePicker
-          value={datenais}
-          mode="date"
-          display={Platform.OS === "ios" ? "spinner" : "default"}
-          onValueChange={(event) => {
-            setShowDate(false);
-            if (event.nativeEvent?.timestamp) {
-              setDatenais(new Date(event.nativeEvent.timestamp));
-            }
-          }}
-          onDismiss={() => setShowDate(false)}
-        />
-      )}
-
-      <Text style={styles.label}>Type de vendeur</Text>
-      <View style={styles.typeRow}>
-        {TYPES.map((t) => (
-          <TouchableOpacity
-            key={t}
-            style={[styles.typeChip, typeVendeur === t && styles.typeChipActive]}
-            onPress={() => setTypeVendeur(t)}
-          >
-            <Text style={[styles.typeChipText, typeVendeur === t && styles.typeChipTextActive]}>
-              {t}
-            </Text>
-          </TouchableOpacity>
-        ))}
+    <View style={styles.container}>
+      {/* En-tête avec bouton retour */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={20} color="#1B3022" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>
+          {isEdit ? "Modifier le vendeur" : "Nouveau vendeur"}
+        </Text>
+        <View style={{ width: 36 }} />
       </View>
 
-      <Text style={styles.label}>Emplacement</Text>
-      <TouchableOpacity style={styles.input} onPress={() => setShowEmplacementModal(true)}>
-        <Text style={{ color: selectedEmplacement ? "#fff" : "#888" }}>
-          {selectedEmplacement ? selectedEmplacement.libelle : "Sélectionner un emplacement"}
-        </Text>
-      </TouchableOpacity>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Sélecteur de photo */}
+        <TouchableOpacity style={styles.photoPicker} onPress={pickImage}>
+          {photo ? (
+            <Image source={{ uri: `data:image/jpeg;base64,${photo}` }} style={styles.photo} />
+          ) : (
+            <View style={styles.photoPlaceholder}>
+              <Ionicons name="camera-outline" size={32} color="#627869" />
+              <Text style={styles.photoText}>Choisir une photo</Text>
+            </View>
+          )}
+        </TouchableOpacity>
 
+        {/* Formulaire */}
+        <Text style={styles.label}>Nom</Text>
+        <TextInput
+          style={styles.input}
+          value={nom}
+          onChangeText={setNom}
+          placeholder="Ex: Dupont"
+          placeholderTextColor="#8FA395"
+        />
+
+        <Text style={styles.label}>Prénom</Text>
+        <TextInput
+          style={styles.input}
+          value={prenom}
+          onChangeText={setPrenom}
+          placeholder="Ex: Jean"
+          placeholderTextColor="#8FA395"
+        />
+
+        <Text style={styles.label}>Date de naissance</Text>
+        <TouchableOpacity style={styles.selectBtn} onPress={() => setShowDate(true)}>
+          <Ionicons name="calendar-outline" size={18} color="#2D5A3F" style={styles.inputIcon} />
+          <Text style={styles.selectBtnText}>{datenais.toISOString().split("T")[0]}</Text>
+        </TouchableOpacity>
+
+        {showDate && (
+          <DateTimePicker
+            value={datenais}
+            mode="date"
+            display={Platform.OS === "ios" ? "spinner" : "default"}
+            onChange={(event, selectedDate) => {
+              setShowDate(false);
+              if (selectedDate) setDatenais(selectedDate);
+            }}
+          />
+        )}
+
+        <Text style={styles.label}>Type de vendeur</Text>
+        <View style={styles.typeRow}>
+          {TYPES.map((t) => (
+            <TouchableOpacity
+              key={t}
+              style={[styles.typeChip, typeVendeur === t && styles.typeChipActive]}
+              onPress={() => setTypeVendeur(t)}
+            >
+              <Text style={[styles.typeChipText, typeVendeur === t && styles.typeChipTextActive]}>
+                {t}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Emplacement</Text>
+        <TouchableOpacity style={styles.selectBtn} onPress={() => setShowEmplacementModal(true)}>
+          <Ionicons name="location-outline" size={18} color="#2D5A3F" style={styles.inputIcon} />
+          <Text style={selectedEmplacement ? styles.selectBtnText : styles.placeholderText}>
+            {selectedEmplacement ? selectedEmplacement.libelle : "Sélectionner un emplacement"}
+          </Text>
+          <Ionicons name="chevron-down" size={18} color="#627869" style={{ marginLeft: "auto" }} />
+        </TouchableOpacity>
+
+        {/* Switch Statut */}
+        <View style={styles.statutCard}>
+          <View>
+            <Text style={styles.statutTitle}>Statut actif</Text>
+            <Text style={styles.statutSubtitle}>
+              {statut ? "Le vendeur est actuellement visible" : "Le vendeur est désactivé"}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.toggle, statut && styles.toggleActive]}
+            onPress={() => setStatut(!statut)}
+          >
+            <View style={[styles.toggleDot, statut && styles.toggleDotActive]} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Bouton d'enregistrement */}
+        <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
+          <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <Text style={styles.saveBtnText}>Enregistrer</Text>
+        </TouchableOpacity>
+      </ScrollView>
+
+      {/* Modal choix de l'emplacement */}
       <Modal visible={showEmplacementModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -164,7 +211,9 @@ export default function VendeurForm() {
             <FlatList
               data={emplacements}
               keyExtractor={(item) => item.idEmplacement.toString()}
-              ListEmptyComponent={<Text style={{ color: "#888" }}>Aucun emplacement disponible</Text>}
+              ListEmptyComponent={
+                <Text style={styles.emptyText}>Aucun emplacement disponible</Text>
+              }
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={styles.emplacementOption}
@@ -173,80 +222,20 @@ export default function VendeurForm() {
                     setShowEmplacementModal(false);
                   }}
                 >
+                  <Ionicons name="pin-outline" size={18} color="#2D5A3F" style={{ marginRight: 10 }} />
                   <Text style={styles.emplacementOptionText}>{item.libelle}</Text>
                 </TouchableOpacity>
               )}
             />
-            <TouchableOpacity style={styles.cancelBtn} onPress={() => setShowEmplacementModal(false)}>
+            <TouchableOpacity
+              style={styles.cancelBtn}
+              onPress={() => setShowEmplacementModal(false)}
+            >
               <Text style={styles.cancelBtnText}>Fermer</Text>
             </TouchableOpacity>
           </View>
         </View>
       </Modal>
-
-      <View style={styles.statutRow}>
-        <Text style={styles.label}>Statut actif</Text>
-        <TouchableOpacity
-          style={[styles.toggle, statut && styles.toggleActive]}
-          onPress={() => setStatut(!statut)}
-        >
-          <View style={[styles.toggleDot, statut && styles.toggleDotActive]} />
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity style={styles.saveBtn} onPress={handleSave}>
-        <Text style={styles.saveBtnText}>Enregistrer</Text>
-      </TouchableOpacity>
-    </ScrollView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0D0D0D", padding: 20 },
-  photoPicker: {
-    height: 160,
-    backgroundColor: "#1A1A1A",
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-    overflow: "hidden",
-  },
-  photo: { width: "100%", height: "100%" },
-  photoText: { color: "#888" },
-  label: { color: "#aaa", fontSize: 13, marginBottom: 6, marginTop: 14 },
-  input: {
-    backgroundColor: "#1A1A1A",
-    borderRadius: 12,
-    padding: 14,
-    color: "#fff",
-    borderWidth: 1,
-    borderColor: "#2A2A2A",
-  },
-  typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  typeChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: "#1A1A1A",
-    borderWidth: 1,
-    borderColor: "#2A2A2A",
-  },
-  typeChipActive: { backgroundColor: "#fff" },
-  typeChipText: { color: "#aaa", fontSize: 12 },
-  typeChipTextActive: { color: "#000", fontWeight: "700" },
-  statutRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 20 },
-  toggle: { width: 50, height: 28, borderRadius: 14, backgroundColor: "#333", padding: 3 },
-  toggleActive: { backgroundColor: "#1f4d2e" },
-  toggleDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#fff" },
-  toggleDotActive: { alignSelf: "flex-end" },
-  saveBtn: { backgroundColor: "#fff", padding: 16, borderRadius: 12, alignItems: "center", marginTop: 30, marginBottom: 40 },
-  saveBtnText: { fontWeight: "700", fontSize: 15 },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
-  modalContent: { backgroundColor: "#1A1A1A", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, maxHeight: "70%" },
-  modalTitle: { color: "#fff", fontSize: 18, fontWeight: "700", marginBottom: 16 },
-  emplacementOption: { padding: 14, borderBottomWidth: 1, borderBottomColor: "#2A2A2A" },
-  emplacementOptionText: { color: "#fff", fontSize: 15 },
-  cancelBtn: { padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: "#2A2A2A", marginTop: 12 },
-  cancelBtnText: { color: "#fff", fontWeight: "600" },
-});
