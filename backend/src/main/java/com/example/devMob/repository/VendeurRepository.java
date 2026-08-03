@@ -8,11 +8,13 @@ import com.example.devMob.entity.Vendeur;
 import java.util.List;
 
 public interface VendeurRepository extends JpaRepository<Vendeur, Long> {
-    List<Vendeur> findByNpmContainingIgnoreCase(String npm);
+    List<Vendeur> findByNomContainingIgnoreCase(String nom);
+
+    List<Vendeur> findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(String nom, String prenom);
 
     List<Vendeur> findByTypeVendeur(TypeVendeur typeVendeur);
 
     List<Vendeur> findByStatut(Boolean statut);
 
-    List<Vendeur> findByNpmContainingIgnoreCaseAndTypeVendeur(String npm, TypeVendeur typeVendeur);
+    List<Vendeur> findByNomContainingIgnoreCaseAndTypeVendeur(String nom, TypeVendeur typeVendeur);
 }

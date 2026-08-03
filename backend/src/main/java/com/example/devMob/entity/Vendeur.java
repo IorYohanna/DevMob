@@ -3,9 +3,9 @@ package com.example.devMob.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
-import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 
 @Entity
@@ -18,9 +18,13 @@ public class Vendeur {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idVend;
 
-    @NotBlank(message = "Le NPM est obligatoire")
-    @Column(nullable = false, unique = true)
-    private String npm;
+    @NotBlank(message = "Le nom est obligatoire")
+    @Column(nullable = false)
+    private String nom;
+
+    @NotBlank(message = "Le prénom est obligatoire")
+    @Column(nullable = false)
+    private String prenom;
 
     @NotNull(message = "La date de naissance est obligatoire")
     @Past(message = "La date de naissance doit être dans le passé")
@@ -28,14 +32,14 @@ public class Vendeur {
 
     @Lob
     @Column(columnDefinition = "TEXT")
-    private String photo; 
+    private String photo;
 
     @Enumerated(EnumType.STRING)
     private TypeVendeur typeVendeur;
 
     private String emplacement;
 
-    private Boolean statut = true; 
+    private Boolean statut = true;
+
     public Vendeur() {}
-    
 }

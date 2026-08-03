@@ -1,7 +1,6 @@
 package com.example.devMob.controller;
 
 import jakarta.validation.Valid;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,13 +36,13 @@ public class VendeurController {
 
     @GetMapping("/search")
     public List<Vendeur> search(
-            @RequestParam(required = false) String npm,
+            @RequestParam(required = false) String nom,
             @RequestParam(required = false) TypeVendeur type) {
 
-        if (npm != null && type != null) {
-            return vendeurRepository.findByNpmContainingIgnoreCaseAndTypeVendeur(npm, type);
-        } else if (npm != null) {
-            return vendeurRepository.findByNpmContainingIgnoreCase(npm);
+        if (nom != null && type != null) {
+            return vendeurRepository.findByNomContainingIgnoreCaseAndTypeVendeur(nom, type);
+        } else if (nom != null) {
+            return vendeurRepository.findByNomContainingIgnoreCaseOrPrenomContainingIgnoreCase(nom, nom);
         } else if (type != null) {
             return vendeurRepository.findByTypeVendeur(type);
         }
@@ -85,7 +84,8 @@ public class VendeurController {
     public ResponseEntity<Vendeur> update(@PathVariable Long id, @Valid @RequestBody Vendeur updated) {
         return vendeurRepository.findById(id)
                 .map(vendeur -> {
-                    vendeur.setNpm(updated.getNpm());
+                    vendeur.setNom(updated.getNom());
+                    vendeur.setPrenom(updated.getPrenom());
                     vendeur.setDatenais(updated.getDatenais());
                     vendeur.setPhoto(updated.getPhoto());
                     vendeur.setTypeVendeur(updated.getTypeVendeur());
