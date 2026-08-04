@@ -29,6 +29,7 @@ export default function VendeurForm() {
   const [prenom, setPrenom] = useState("");
   const [selectedEmplacement, setSelectedEmplacement] = useState<any>(null);
   const [showEmplacementModal, setShowEmplacementModal] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false); // State pour la modale de succès
   const [datenais, setDatenais] = useState(new Date());
   const [showDate, setShowDate] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -85,9 +86,22 @@ export default function VendeurForm() {
       } else {
         await createVendeur(data);
       }
-      router.back();
+      // On affiche la modale de succès au lieu de rediriger directement
+      setShowSuccessModal(true);
     } catch (err) {
       Alert.alert("Erreur", "Impossible d'enregistrer");
+    }
+  };
+
+  // Redirection selon le mode (Ajout -> Liste, Modification -> Détail)
+  const handleSuccessClose = () => {
+    setShowSuccessModal(false);
+    if (isEdit) {
+      // Retour au détail du vendeur
+      router.back();
+    } else {
+      // Retour à la liste principale des vendeurs
+      router.back(); // Ou router.replace("/(tabs)") si besoin
     }
   };
 
@@ -224,6 +238,48 @@ export default function VendeurForm() {
               onPress={() => setShowEmplacementModal(false)}
             >
               <Text style={styles.cancelBtnText}>Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* --- MODALE SUCCÈS --- */}
+      <Modal visible={showSuccessModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { alignItems: "center", paddingVertical: 28 }]}>
+            {/* Icône de succès */}
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 32,
+                backgroundColor: "#D8EAD6",
+                justifyContent: "center",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
+              <Ionicons name="checkmark-circle" size={40} color="#2D5A3F" />
+            </View>
+
+            {/* Titre dynamique */}
+            <Text style={[styles.modalTitle, { textAlign: "center", marginBottom: 8 }]}>
+              {isEdit ? "Modifié avec succès !" : "Ajouté avec succès !"}
+            </Text>
+
+            {/* Subtitle */}
+            <Text style={{ color: "#627869", fontSize: 13, textAlign: "center", marginBottom: 24 }}>
+              {isEdit
+                ? "Les modifications du vendeur ont bien été enregistrées."
+                : "Le nouveau vendeur a été créé et ajouté au marché."}
+            </Text>
+
+            {/* Bouton de confirmation */}
+            <TouchableOpacity
+              style={[styles.saveBtn, { width: "100%", marginTop: 0 }]}
+              onPress={handleSuccessClose}
+            >
+              <Text style={styles.saveBtnText}>Continuer</Text>
             </TouchableOpacity>
           </View>
         </View>

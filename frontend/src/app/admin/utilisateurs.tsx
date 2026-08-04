@@ -13,6 +13,7 @@ export default function UtilisateursList() {
   const [modalVisible, setModalVisible] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false); // State pour voir/masquer le mot de passe
   const { user: currentUser } = useAuth();
 
   const loadData = async () => {
@@ -36,6 +37,7 @@ export default function UtilisateursList() {
       setModalVisible(false);
       setUsername("");
       setPassword("");
+      setShowPassword(false);
       loadData();
     } catch (err) {
       Alert.alert("Erreur", "Impossible de créer le compte (nom déjà pris ?)");
@@ -69,7 +71,10 @@ export default function UtilisateursList() {
         rightLabel="Ajouter"
         rightColor={colors.primary}
         rightBg={colors.successBg}
-        onRightPress={() => setModalVisible(true)}
+        onRightPress={() => {
+          setShowPassword(false);
+          setModalVisible(true);
+        }}
       />
 
       <FlatList
@@ -102,6 +107,7 @@ export default function UtilisateursList() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Nouvel administrateur</Text>
+            
             <TextInput
               style={styles.input}
               placeholder="Nom d'utilisateur"
@@ -110,16 +116,44 @@ export default function UtilisateursList() {
               onChangeText={setUsername}
               autoCapitalize="none"
             />
-            <TextInput
-              style={styles.input}
-              placeholder="Mot de passe"
-              placeholderTextColor={colors.textMuted}
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
+
+            {/* Champ Mot de passe avec toggle Voir/Masquer */}
+            <View
+              style={[
+                styles.input,
+                {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  paddingRight: 10,
+                },
+              ]}
+            >
+              <TextInput
+                style={{ flex: 1, paddingVertical: 0, color: colors.textPrimary }}
+                placeholder="Mot de passe"
+                placeholderTextColor={colors.textMuted}
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
+              />
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 4 }}>
+                <Ionicons
+                  name={showPassword ? "eye-outline" : "eye-off-outline"}
+                  size={20}
+                  color={colors.textMuted}
+                />
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalVisible(false)}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => {
+                  setModalVisible(false);
+                  setShowPassword(false);
+                }}
+              >
                 <Text style={styles.cancelBtnText}>Annuler</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveBtn} onPress={handleCreate}>

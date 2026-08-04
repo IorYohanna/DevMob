@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useCallback } from "react"; // <-- Ajout de useCallback
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   Platform,
 } from "react-native";
-import { useLocalSearchParams, router } from "expo-router";
+import { useLocalSearchParams, router, useFocusEffect } from "expo-router"; // <-- Ajout de useFocusEffect
 import { Ionicons } from "@expo/vector-icons";
 import { getVendeurById, deleteVendeur } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
@@ -21,9 +21,14 @@ export default function VendeurDetail() {
   const [vendeur, setVendeur] = useState<any>(null);
   const { user } = useAuth();
 
-  useEffect(() => {
-    getVendeurById(id as string).then((res) => setVendeur(res.data));
-  }, [id]);
+  // 🔄 Recharger les informations du vendeur à chaque fois que la page redevient active
+  useFocusEffect(
+    useCallback(() => {
+      if (id) {
+        getVendeurById(id as string).then((res) => setVendeur(res.data));
+      }
+    }, [id])
+  );
 
   const handleDelete = () => {
     Alert.alert("Confirmer", "Supprimer ce vendeur ?", [
@@ -114,7 +119,7 @@ export default function VendeurDetail() {
 
         <View style={styles.row}>
           <View style={styles.rowIconContainer}>
-            <Ionicons name="location-outline" size={18} color="#2D5A3F" />
+            <Ionicons name="calendar-outline" size={18} color="#2D5A3F" />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>Date de Naissance</Text>
@@ -126,16 +131,13 @@ export default function VendeurDetail() {
 
         <View style={[styles.row, { borderBottomWidth: 0 }]}>
           <View style={styles.rowIconContainer}>
-            <Ionicons name="calendar-outline" size={18} color="#2D5A3F" />
+            <Ionicons name="time-outline" size={18} color="#2D5A3F" />
           </View>
           <View style={styles.rowContent}>
             <Text style={styles.rowTitle}>Âge calculé</Text>
             <Text style={styles.rowValue}>{age} ans</Text>
           </View>
-
         </View>
-
-
       </View>
 
       <View style={styles.cardGroup}>
@@ -148,7 +150,6 @@ export default function VendeurDetail() {
             <Text style={styles.rowTitle}>Catégorie</Text>
             <Text style={styles.rowValue}>{vendeur.typeVendeur || "N/A"}</Text>
           </View>
-
         </View>
 
         <View style={[styles.row, { borderBottomWidth: 0 }]}>
@@ -170,9 +171,7 @@ export default function VendeurDetail() {
               {vendeur.statut ? "Actif" : "Inactif"}
             </Text>
           </View>
-
         </View>
-
       </View>
 
       <View style={styles.actionsContainer}>
