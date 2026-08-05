@@ -22,8 +22,6 @@ public class Vendeur {
     @Column(nullable = false)
     private String nom;
 
-    @NotBlank(message = "Le prénom est obligatoire")
-    @Column(nullable = false)
     private String prenom;
 
     @NotNull(message = "La date de naissance est obligatoire")

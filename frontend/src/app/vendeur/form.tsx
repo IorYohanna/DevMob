@@ -29,7 +29,7 @@ export default function VendeurForm() {
   const [prenom, setPrenom] = useState("");
   const [selectedEmplacement, setSelectedEmplacement] = useState<any>(null);
   const [showEmplacementModal, setShowEmplacementModal] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false); // State pour la modale de succès
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [datenais, setDatenais] = useState(new Date());
   const [showDate, setShowDate] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export default function VendeurForm() {
       getVendeurById(id as string).then((res) => {
         const v = res.data;
         setNom(v.nom);
-        setPrenom(v.prenom);
+        setPrenom(v.prenom || "");
         setDatenais(new Date(v.datenais));
         setPhoto(v.photo);
         setTypeVendeur(v.typeVendeur || "FRUITS");
@@ -67,8 +67,8 @@ export default function VendeurForm() {
   };
 
   const handleSave = async () => {
-    if (!nom || !prenom) {
-      Alert.alert("Erreur", "Le nom et le prénom sont obligatoires");
+    if (!nom) {
+      Alert.alert("Erreur", "Le nom est obligatoire");
       return;
     }
     const data = {
@@ -86,23 +86,15 @@ export default function VendeurForm() {
       } else {
         await createVendeur(data);
       }
-      // On affiche la modale de succès au lieu de rediriger directement
       setShowSuccessModal(true);
     } catch (err) {
       Alert.alert("Erreur", "Impossible d'enregistrer");
     }
   };
 
-  // Redirection selon le mode (Ajout -> Liste, Modification -> Détail)
   const handleSuccessClose = () => {
     setShowSuccessModal(false);
-    if (isEdit) {
-      // Retour au détail du vendeur
-      router.back();
-    } else {
-      // Retour à la liste principale des vendeurs
-      router.back(); // Ou router.replace("/(tabs)") si besoin
-    }
+    router.back();
   };
 
   return (
@@ -140,7 +132,7 @@ export default function VendeurForm() {
           style={styles.input}
           value={prenom}
           onChangeText={setPrenom}
-          placeholder="Ex: Jean"
+          placeholder="Ex: Jean (optionnel)"
           placeholderTextColor="#8FA395"
         />
 
@@ -150,15 +142,17 @@ export default function VendeurForm() {
           <Text style={styles.selectBtnText}>{datenais.toISOString().split("T")[0]}</Text>
         </TouchableOpacity>
 
+        {/* --- DATETIMEPICKER CORRIGÉ --- */}
         {showDate && (
           <DateTimePicker
             value={datenais}
             mode="date"
             display={Platform.OS === "ios" ? "spinner" : "default"}
-            onChange={(event, selectedDate) => {
+            onValueChange={(event, selectedDate) => {
               setShowDate(false);
               if (selectedDate) setDatenais(selectedDate);
             }}
+            onDismiss={() => setShowDate(false)}
           />
         )}
 
@@ -247,7 +241,6 @@ export default function VendeurForm() {
       <Modal visible={showSuccessModal} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { alignItems: "center", paddingVertical: 28 }]}>
-            {/* Icône de succès */}
             <View
               style={{
                 width: 64,
@@ -262,19 +255,16 @@ export default function VendeurForm() {
               <Ionicons name="checkmark-circle" size={40} color="#2D5A3F" />
             </View>
 
-            {/* Titre dynamique */}
             <Text style={[styles.modalTitle, { textAlign: "center", marginBottom: 8 }]}>
               {isEdit ? "Modifié avec succès !" : "Ajouté avec succès !"}
             </Text>
 
-            {/* Subtitle */}
             <Text style={{ color: "#627869", fontSize: 13, textAlign: "center", marginBottom: 24 }}>
               {isEdit
                 ? "Les modifications du vendeur ont bien été enregistrées."
                 : "Le nouveau vendeur a été créé et ajouté au marché."}
             </Text>
 
-            {/* Bouton de confirmation */}
             <TouchableOpacity
               style={[styles.saveBtn, { width: "100%", marginTop: 0 }]}
               onPress={handleSuccessClose}

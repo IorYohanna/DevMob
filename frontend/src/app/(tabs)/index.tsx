@@ -235,7 +235,7 @@ export default function Home() {
               )}
 
               <View style={styles.cardDetails}>
-                <Text style={styles.vendorName}>{item.nom} {item.prenom}</Text>
+                <Text style={styles.vendorName}>{item.nom} {item.prenom || ""}</Text>
 
                 <View style={styles.locationRow}>
                   <Ionicons name="location-outline" size={14} color="#627869" />

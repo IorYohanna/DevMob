@@ -89,7 +89,7 @@ export default function VendeurDetail() {
 
       <View style={styles.profileHeader}>
         <Text style={styles.name}>
-          {vendeur.nom} {vendeur.prenom}
+          {vendeur.nom} {vendeur.prenom || ""}
         </Text>
         <Text style={styles.subtitle}>
           {vendeur.typeVendeur || "Commerçant"} · {age} ans
